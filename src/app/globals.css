@@ -1,0 +1,53 @@
+@import "tailwindcss";
+@import "@fontsource-variable/archivo/wdth.css";
+
+@theme {
+  --font-sans: "Archivo Variable", system-ui, sans-serif;
+  --color-ink: #14213d;
+  --color-slate: #4d5b78;
+  --color-line: #c5d0df;
+  --color-mist: #e9eff6;
+  --color-royal: #2340c7;
+  --color-royal-deep: #1a309a;
+  --color-bib: #ffd131;
+  --color-grass: #2f7d47;
+  --color-grass-light: #36884f;
+  --color-off: #b91c28;
+  --color-board-off: #ff8a8a;
+  --color-board-on: #6ee79a;
+}
+
+@layer base {
+  body { @apply bg-mist font-sans text-ink antialiased; }
+  h1, h2, h3 { text-wrap: balance; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 3px solid var(--color-royal); outline-offset: 2px; }
+}
+
+@layer components {
+  /* Wide for names and titles, narrow for shirt numbers and clocks. */
+  .type-wide { font-stretch: 118%; font-weight: 750; letter-spacing: -0.015em; }
+  .type-number { font-stretch: 70%; font-weight: 750; font-variant-numeric: tabular-nums; }
+
+  .btn { @apply inline-flex min-h-12 items-center justify-center rounded-lg px-5 text-base font-semibold disabled:opacity-50; }
+  .btn-primary { @apply bg-royal text-white hover:bg-royal-deep; }
+  .btn-plain { @apply border border-line bg-white text-ink hover:border-ink; }
+  .btn-danger { @apply bg-off text-white; }
+  .btn-text { @apply inline-flex min-h-11 items-center font-semibold text-royal underline-offset-4 hover:underline; }
+
+  .field { @apply grid gap-1.5 text-sm font-semibold; }
+  .field input, .field select, .field textarea, .input {
+    @apply min-h-12 w-full min-w-0 rounded-lg border border-slate/60 bg-white px-3 py-2 text-base font-normal text-ink;
+  }
+}
+
+/* Mown stripes across the pitch. */
+.pitch {
+  background: repeating-linear-gradient(to bottom, var(--color-grass) 0 12.5%, var(--color-grass-light) 12.5% 25%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .board-due { animation: board-due 420ms ease-out; }
+  @keyframes board-due { from { transform: translateY(10px); } to { transform: none; } }
+}
