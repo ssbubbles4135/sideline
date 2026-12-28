@@ -1,9 +1,13 @@
 import { relations } from "drizzle-orm";
-import { bigint, boolean, index, integer, jsonb, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { bigint, boolean, index, integer, jsonb, pgEnum, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 import type { EventBody } from "@/lib/game/events";
 import { FORMATS } from "@/lib/game/formats";
+import type { Block } from "@/lib/practice/plan";
+import { EVENT_KINDS } from "@/lib/schedule/types";
+import type { Board } from "@/lib/tactics/board";
 
 export const formatEnum = pgEnum("format", FORMATS);
+export const eventKindEnum = pgEnum("event_kind", EVENT_KINDS);
 export const gameStatusEnum = pgEnum("game_status", ["not_started", "in_progress", "finished"]);
 
 const id = () => uuid().primaryKey().defaultRandom();
@@ -38,9 +42,45 @@ export const contacts = pgTable("contacts", {
   createdAt: createdAt(),
 }, (t) => [index().on(t.playerId)]);
 
+export const scheduleEvents = pgTable("schedule_events", {
+  id: id(),
+  teamId: uuid().notNull().references(() => teams.id, { onDelete: "cascade" }),
+  kind: eventKindEnum().notNull(),
+  /** The opponent for a game, or a name for a practice. */
+  title: text().notNull(),
+  startsAt: timestamp({ withTimezone: true }).notNull(),
+  timeTbd: boolean().notNull().default(false),
+  location: text().notNull().default(""),
+  /** Set on imported events, so importing again updates them. */
+  importKey: text(),
+  snackPlayerId: uuid().references(() => players.id, { onDelete: "set null" }),
+  snackNote: text().notNull().default(""),
+  createdAt: createdAt(),
+}, (t) => [index().on(t.teamId, t.startsAt), unique().on(t.teamId, t.importKey)]);
+
+export const practices = pgTable("practices", {
+  id: id(),
+  teamId: uuid().notNull().references(() => teams.id, { onDelete: "cascade" }),
+  eventId: uuid().unique().references(() => scheduleEvents.id, { onDelete: "set null" }),
+  name: text().notNull(),
+  blocks: jsonb().$type<Block[]>().notNull(),
+  createdAt: createdAt(),
+}, (t) => [index().on(t.teamId)]);
+
+export const boards = pgTable("boards", {
+  id: id(),
+  teamId: uuid().notNull().references(() => teams.id, { onDelete: "cascade" }),
+  name: text().notNull(),
+  format: formatEnum().notNull(),
+  formation: text().notNull(),
+  data: jsonb().$type<Board>().notNull(),
+  createdAt: createdAt(),
+}, (t) => [index().on(t.teamId)]);
+
 export const games = pgTable("games", {
   id: id(),
   teamId: uuid().notNull().references(() => teams.id, { onDelete: "cascade" }),
+  eventId: uuid().unique().references(() => scheduleEvents.id, { onDelete: "set null" }),
   opponent: text().notNull(),
   /** Settings are copied from the team so later edits do not change old games. */
   format: formatEnum().notNull(),

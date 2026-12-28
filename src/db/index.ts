@@ -5,20 +5,34 @@ import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import * as schema from "./schema";
 
-/** Open a database and bring it up to date. With no folder it lives in memory. */
-export async function openDb(dataDir?: string) {
-  if (dataDir) mkdirSync(path.dirname(dataDir), { recursive: true });
-  const db = drizzle({ client: new PGlite(dataDir), schema, casing: "snake_case" });
+async function prepare(client: PGlite) {
+  const db = drizzle({ client, schema, casing: "snake_case" });
   await migrate(db, { migrationsFolder: path.join(process.cwd(), "drizzle") });
   return db;
 }
-export type Db = Awaited<ReturnType<typeof openDb>>;
+export type Db = Awaited<ReturnType<typeof prepare>>;
 
-// Only one process and connection may use the data folder, so keep a single
-// connection across hot reloads.
-const store = globalThis as typeof globalThis & { sidelineDb?: Promise<Db> };
+/** Open a database and bring it up to date. With no folder it lives in memory. */
+export async function openDb(dataDir?: string): Promise<Db> {
+  if (dataDir) mkdirSync(path.dirname(dataDir), { recursive: true });
+  return prepare(new PGlite(dataDir));
+}
+
+// Only one connection may use the data folder, so keep it across hot reloads.
+// Each reload still re-checks migrations, one at a time, so a schema change in
+// development does not need a restart.
+const store = globalThis as typeof globalThis & { sidelineClient?: PGlite; sidelineReady?: Promise<unknown> };
+let current: Promise<Db> | undefined;
 
 export function getDb(): Promise<Db> {
-  store.sidelineDb ??= openDb(process.env.SIDELINE_DATA_DIR ?? path.join(process.cwd(), ".data", "sideline"));
-  return store.sidelineDb;
+  if (current) return current;
+  if (!store.sidelineClient) {
+    const dataDir = process.env.SIDELINE_DATA_DIR ?? path.join(process.cwd(), ".data", "sideline");
+    mkdirSync(path.dirname(dataDir), { recursive: true });
+    store.sidelineClient = new PGlite(dataDir);
+  }
+  const client = store.sidelineClient;
+  current = (store.sidelineReady ?? Promise.resolve()).catch(() => {}).then(() => prepare(client));
+  store.sidelineReady = current;
+  return current;
 }

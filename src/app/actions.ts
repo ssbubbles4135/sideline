@@ -1,11 +1,11 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, gte } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { z } from "zod";
 import { getDb } from "@/db";
-import { contacts, games, notes, players, teams } from "@/db/schema";
+import { contacts, games, notes, players, scheduleEvents, teams } from "@/db/schema";
 import { contactSchema, gameSchema, idSchema, noteSchema, playerSchema, teamSchema } from "@/lib/validation";
 
 export type FormState = { error?: string; savedAt?: number };
@@ -69,9 +69,13 @@ export async function removePlayer(teamId: string, playerId: string) {
     const removed = await tx.update(players).set({ archived: true })
       .where(and(eq(players.id, idSchema.parse(playerId)), eq(players.teamId, idSchema.parse(teamId))))
       .returning({ id: players.id });
-    if (removed.length) await tx.delete(contacts).where(eq(contacts.playerId, playerId));
+    if (!removed.length) return;
+    await tx.delete(contacts).where(eq(contacts.playerId, playerId));
+    // Free up any snack turns this family still had.
+    await tx.update(scheduleEvents).set({ snackPlayerId: null })
+      .where(and(eq(scheduleEvents.snackPlayerId, playerId), gte(scheduleEvents.startsAt, new Date())));
   });
-  revalidatePath(`/teams/${teamId}/roster`);
+  revalidatePath(`/teams/${teamId}`, "layout");
 }
 
 export async function addContact(teamId: string, playerId: string, _: FormState, form: FormData): Promise<FormState> {

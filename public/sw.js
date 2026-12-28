@@ -1,5 +1,6 @@
-// Keeps game pages available when the signal drops.
+// Keeps game and practice pages available when the signal drops.
 const CACHE = "sideline-v1";
+const OFFLINE_PAGES = /^\/(games|teams\/[^/]+\/practice)\/[^/]+$/;
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
@@ -12,7 +13,7 @@ self.addEventListener("fetch", (event) => {
   // Built files have a hash in their name, so a saved copy is always right.
   if (url.pathname.startsWith("/_next/static/")) {
     event.respondWith(caches.match(request).then((hit) => hit ?? fetchAndSave(request)));
-  } else if (request.mode === "navigate" && url.pathname.startsWith("/games/")) {
+  } else if (request.mode === "navigate" && OFFLINE_PAGES.test(url.pathname)) {
     event.respondWith(fetchAndSave(request).catch(async () => (await caches.match(url.pathname)) ?? Response.error()));
   }
 });

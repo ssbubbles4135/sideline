@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { mergeEvents, type EventBody, type GameEvent } from "./events";
-import { FORMATS, playersOnField, spots } from "./formats";
+import { FORMATIONS, FORMATS, playersOnField, spots } from "./formats";
 import { foldGame, undoTarget } from "./state";
 import { nextWindow, suggestChanges } from "./substitutions";
 
@@ -35,6 +35,7 @@ describe("formats", () => {
   it.each(FORMATS)("%s has one spot per player", (format) => {
     expect(spots(format)).toHaveLength(Number(format.split("v")[0]));
     expect(playersOnField(format)).toBe(spots(format).length);
+    for (const formation of FORMATIONS[format]) expect(spots(format, formation), formation).toHaveLength(playersOnField(format));
   });
 });
 
