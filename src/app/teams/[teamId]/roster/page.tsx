@@ -1,6 +1,7 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import { addContact, addPlayer, removeContact, removePlayer, updatePlayer } from "@/app/actions";
 import { ActionForm, ConfirmButton } from "@/components/form";
+import Link from "next/link";
 import { Shirt } from "@/components/shirt";
 import { getDb } from "@/db";
 import { requireTeam } from "@/db/queries";
@@ -55,6 +56,7 @@ export default async function RosterPage({ params }: { params: Promise<{ teamId:
                 </span>
               </summary>
               <div className="grid gap-6 pt-2 pb-6 sm:pl-15">
+                <Link href={`/teams/${team.id}/roster/${player.id}`} className="btn btn-plain">Skills and progress</Link>
                 {player.contacts.length > 0 && (
                   <ul className="grid gap-4">
                     {player.contacts.map((contact) => (
@@ -84,7 +86,7 @@ export default async function RosterPage({ params }: { params: Promise<{ teamId:
                     <PlayerFields name={player.name} number={player.number} />
                   </ActionForm>
                   <div className="mt-2">
-                    <ConfirmButton label="Remove from roster" confirm={`Remove ${firstName(player.name)} and their contacts`} action={removePlayer.bind(null, team.id, player.id)} />
+                    <ConfirmButton label="Remove from roster" confirm={`Remove ${firstName(player.name)}, contacts and ratings`} action={removePlayer.bind(null, team.id, player.id)} />
                   </div>
                 </section>
               </div>

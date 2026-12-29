@@ -47,7 +47,11 @@ export function useOfflineCopy(path: string, ready = true) {
     const files = performance.getEntriesByType("resource").map((e) => e.name)
       .filter((name) => new URL(name).pathname.startsWith("/_next/static/"));
     caches.open("sideline-v1")
-      .then((cache) => Promise.allSettled([path, ...new Set(files)].map((url) => cache.add(url))))
+      .then((cache) => Promise.allSettled([path, ...new Set(files)].map(async (url) => {
+        const response = await fetch(url);
+        // A redirect means the session ended, and this is the sign-in page.
+        if (response.ok && !response.redirected) await cache.put(url, response);
+      })))
       .catch((error) => console.warn("Offline reload is unavailable", error));
   }, [path, ready]);
 }

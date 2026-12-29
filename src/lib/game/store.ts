@@ -1,7 +1,7 @@
 import { uuid } from "@/lib/id";
 import { gameEventSchema, mergeEvents, type EventBody, type GameEvent } from "./events";
 
-export type SyncStatus = "saved" | "saving" | "offline" | "missing";
+export type SyncStatus = "saved" | "saving" | "offline" | "missing" | "signed-out";
 export type Snapshot = { events: GameEvent[]; sync: SyncStatus };
 
 const RETRY_MS = 10_000;
@@ -72,6 +72,8 @@ export class GameStore {
         sync = "saved";
       } else if (response.status === 404) {
         sync = "missing";
+      } else if (response.status === 401) {
+        sync = "signed-out";
       }
     } catch {
       // No connection. The events stay on the device and are sent again later.

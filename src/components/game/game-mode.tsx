@@ -17,6 +17,7 @@ import type { GameInfo, Squad, SquadPlayer } from "./types";
 
 const SYNC: Record<SyncStatus, string> = {
   saved: "Saved", saving: "Saving", offline: "Offline, saved on this device", missing: "This game was deleted",
+  "signed-out": "Not saved online. Sign in again.",
 };
 const STAT_LABEL: Record<StatKind, string> = { goal: "Goal", assist: "Assist", shot: "Miss", save: "Save" };
 
@@ -81,7 +82,7 @@ function Scoreboard({ game, state, sync, started }: { game: GameInfo; state: Gam
       <div className="mx-auto max-w-xl px-4 pb-3">
         <div className="flex items-center justify-between gap-4 text-sm font-semibold">
           <Link href={`/teams/${game.teamId}`} className="inline-flex min-h-11 items-center text-white/85 hover:text-white focus-visible:outline-bib">All games</Link>
-          {started && <span role="status" className={sync === "offline" || sync === "missing" ? "text-bib" : "text-white/85"}>{SYNC[sync]}</span>}
+          {started && <span role="status" className={sync === "saved" || sync === "saving" ? "text-white/85" : "text-bib"}>{SYNC[sync]}</span>}
         </div>
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
           <p className="type-wide line-clamp-2 text-lg leading-tight break-words">{game.teamName}</p>

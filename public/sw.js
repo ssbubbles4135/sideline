@@ -23,6 +23,9 @@ async function fetchAndSave(request) {
   if (response.ok) {
     const cache = await caches.open(CACHE);
     await cache.put(request.mode === "navigate" ? new URL(request.url).pathname : request, response.clone());
+  } else if (response.status === 404 && request.mode === "navigate") {
+    // Deleted, or this coach was removed from the team.
+    await (await caches.open(CACHE)).delete(new URL(request.url).pathname);
   }
   return response;
 }

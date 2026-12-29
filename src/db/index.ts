@@ -21,15 +21,16 @@ export async function openDb(dataDir?: string): Promise<Db> {
 // Only one connection may use the data folder, so keep it across hot reloads.
 // Each reload still re-checks migrations, one at a time, so a schema change in
 // development does not need a restart.
+export const dataDir = () => process.env.SIDELINE_DATA_DIR ?? path.join(process.cwd(), ".data", "sideline");
+
 const store = globalThis as typeof globalThis & { sidelineClient?: PGlite; sidelineReady?: Promise<unknown> };
 let current: Promise<Db> | undefined;
 
 export function getDb(): Promise<Db> {
   if (current) return current;
   if (!store.sidelineClient) {
-    const dataDir = process.env.SIDELINE_DATA_DIR ?? path.join(process.cwd(), ".data", "sideline");
-    mkdirSync(path.dirname(dataDir), { recursive: true });
-    store.sidelineClient = new PGlite(dataDir);
+    mkdirSync(path.dirname(dataDir()), { recursive: true });
+    store.sidelineClient = new PGlite(dataDir());
   }
   const client = store.sidelineClient;
   current = (store.sidelineReady ?? Promise.resolve()).catch(() => {}).then(() => prepare(client));
